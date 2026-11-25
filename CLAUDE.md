@@ -12,12 +12,12 @@ The project (FACM10 "Null Hypothesis", project 1) is a **software factory**: an 
 
 **Flow.** A learner or staff member requests a change through a form. Izaak writes the issue and approves it. The issue's numbered acceptance criteria are the contract. The factory runner then does every step and holds the only key to GitHub:
 
-1. **Accept**: a cron job polls every minute for approved issues and starts a build in a clean workspace.
+1. **Accept**: a script that can be run to initiate the loop.
 2. **Build**: a coding agent in a Ralph loop (see below).
 3. **Gate**: stops work that touches files outside the allowed folders.
 4. **Write tests**: a second agent QAs the running branch in a browser against the acceptance criteria.
 5. **Check**: runs the new and old tests, and runs each new test both before and after the change.
-6. **Draft PR**: the change with a verdict for each criterion. Izaak reads and merges it, it deploys to staging on merge, and Izaak promotes it to production after looking.
+6. **Draft PR**: the change with a verdict for each criterion. An agent reviews it and suggests improvements. The coding agent in step 2 makes and commits the changes for re-review. On approval the PR is merged.
 
 A **Gate** stop ends the job and reports the reason back on the issue. A **Check** failure sends work back to Build.
 
