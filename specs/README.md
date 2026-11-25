@@ -12,5 +12,7 @@ A spec is the contract for one factory run. The runner starts a build from a spe
 
 - `status` must be `approved` before a run starts.
 - `allowed_paths` lists every folder or file the agent may edit. Anything else stops the run.
+- `rollback` must be one of `revert`, `flag`, `migration` or `manual`, and the Rollback section must explain how.
+- The Observability and Rollback sections are required. Write "none" with a reason if a part does not apply.
 - Criteria IDs (`AC1`, `AC2`, ...) never change once approved. Tests and the pull request verdicts refer to them.
 - Files starting with `_` are templates and are not run.
