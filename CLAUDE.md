@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-The repo is at an early stage. It holds the spec format (`specs/`), the spec checker and the Gate (`scripts/`), and the architecture diagram. There is no build or lint tooling yet. Do not assume any of the other components below are already implemented.
+The repo is at an early stage. It holds the spec format (`specs/`), the spec checker, the Gate and the lane guard hook (`scripts/`), and the architecture diagram. There is no build or lint tooling yet. Do not assume any of the other components below are already implemented.
 
 Commands (Node 22, no dependencies):
 

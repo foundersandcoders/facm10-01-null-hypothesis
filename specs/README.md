@@ -29,6 +29,16 @@ A spec is the contract for one factory run. The runner starts a build from a spe
 - An empty `allowed_paths` allows nothing, and the Gate refuses to run.
 - The spec must already be in the base branch (`origin/main` by default), because any change to it counts as a change outside the lane.
 
+## The lane guard (blocking as the agent works)
+
+The Gate checks the finished branch. The lane guard, `scripts/lane-guard.mjs`, is a Claude Code PreToolUse hook (registered in `.claude/settings.json`) that checks each `Edit`, `Write`, `MultiEdit` and `NotebookEdit` before it runs, using the same rules from `scripts/lane.mjs`. A blocked call tells the agent which path was refused, what is allowed, and to record a real need for another path under "Blockers and open questions" in `plan.md`.
+
+- The runner turns it on by setting `FACTORY_SPEC=specs/<short-name>.md` when it starts the agent. Without that variable the hook does nothing, so normal sessions are not affected.
+- Once it is on, anything unclear blocks the edit: a missing or invalid spec, unreadable input, a call with no file path, or an internal error.
+- It follows symlinks, so a link inside the lane that points outside it is blocked.
+- It cannot see changes made through shell commands (`sed -i`, `echo > file`). The Gate catches those at the end, and command guards (a separate hook) will block the dangerous ones as they happen.
+- The agent cannot switch it off: `.claude/` is protected, and the variable is set by the runner, not the agent.
+
 ## Checking and approving a spec
 
 `node scripts/check-spec.mjs specs/<short-name>.md` checks that every section is filled out (no empty fields, no `<placeholders>`, every criterion has evidence, Observability and Rollback complete). It exits 1 and lists what is missing otherwise.
