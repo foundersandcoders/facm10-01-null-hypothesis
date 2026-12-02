@@ -18,6 +18,17 @@ A spec is the contract for one factory run. The runner starts a build from a spe
 - Criteria IDs (`AC1`, `AC2`, ...) never change once approved. Tests and the pull request verdicts refer to them.
 - Files starting with `_` are templates and are not run.
 
+## The Gate (allowed folders)
+
+`node scripts/gate.mjs specs/<short-name>.md` checks everything the agent changed against the spec's `allowed_paths`. It looks at commits, uncommitted edits and untracked files, including deletions and both sides of a rename. Any change outside the lane is a stop, and the reason is printed.
+
+- A folder (`src/app`) allows everything under it. A file (`docs/guide.md`) allows only that file. No wildcards.
+- The run's own folder, `runs/<short-name>/`, is always allowed, so the agent can keep `plan.md` and evidence there.
+- These are never allowed, even if listed: `.git/`, `.claude/`, `specs/`, `scripts/` and `CLAUDE.md`. The agent cannot change the spec, the hooks or the Gate. A spec that lists one of them is rejected.
+- Symlinks and submodules are always a stop.
+- An empty `allowed_paths` allows nothing, and the Gate refuses to run.
+- The spec must already be in the base branch (`origin/main` by default), because any change to it counts as a change outside the lane.
+
 ## Checking and approving a spec
 
 `node scripts/check-spec.mjs specs/<short-name>.md` checks that every section is filled out (no empty fields, no `<placeholders>`, every criterion has evidence, Observability and Rollback complete). It exits 1 and lists what is missing otherwise.
