@@ -95,9 +95,9 @@ test('blocks every edit tool outside the lane, including NotebookEdit', () =>
     allowed(guard(d, 'NotebookEdit', { notebook_path: join(d, 'src/x.ipynb') }));
   }));
 
-test('blocks protected paths: spec, hooks, scripts, CLAUDE.md, .git', () =>
+test('blocks protected paths: spec, hooks, scripts, CLAUDE.md, .git, notes', () =>
   withProject(['src'], (d) => {
-    for (const p of ['specs/change.md', '.claude/settings.json', 'scripts/lane.mjs', 'CLAUDE.md', '.git/config']) {
+    for (const p of ['specs/change.md', '.claude/settings.json', 'scripts/lane.mjs', 'CLAUDE.md', '.git/config', 'notes/log.md']) {
       blocked(guard(d, 'Write', { file_path: join(d, p) }), /protected path/);
     }
   }));

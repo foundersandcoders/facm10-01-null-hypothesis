@@ -94,13 +94,13 @@ test('the run folder is always allowed, other runs are not', () => {
 
 test('protected paths are never allowed', () => {
   const lane = laneFor(['src']);
-  for (const p of ['.git/config', '.claude/settings.json', 'specs/change.md', 'scripts/gate.mjs', 'CLAUDE.md']) {
+  for (const p of ['.git/config', '.claude/settings.json', 'specs/change.md', 'scripts/gate.mjs', 'CLAUDE.md', 'notes/decisions.md']) {
     assert.equal(ok(lane, p), false, p);
   }
 });
 
 test('a spec cannot allow a protected path, the repo root, or wildcards', () => {
-  for (const bad of ['scripts', 'scripts/gate.mjs', '.claude/hooks', 'specs', 'CLAUDE.md', '.', '/', '..', '../x', 'src/*', '**', 'a?b', '/abs/path']) {
+  for (const bad of ['scripts', 'scripts/gate.mjs', '.claude/hooks', 'specs', 'CLAUDE.md', 'notes', '.', '/', '..', '../x', 'src/*', '**', 'a?b', '/abs/path']) {
     assert.ok(buildLane([bad], 'change').errors, `should reject "${bad}"`);
   }
 });
