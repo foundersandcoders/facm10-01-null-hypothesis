@@ -44,6 +44,7 @@ The Gate checks the finished branch. The lane guard, `scripts/lane-guard.mjs`, i
 
 - The runner turns it on by setting `FACTORY_SPEC=specs/<short-name>.md` when it starts the agent. Without that variable the hook does nothing, so normal sessions are not affected.
 - Once it is on, anything unclear blocks the edit: a missing or invalid spec, unreadable input, a call with no file path, or an internal error.
+- The hook command itself fails closed too: `[ -z "$FACTORY_SPEC" ] || node ".../lane-guard.mjs" || exit 2`. Claude Code only blocks on exit 2, so if node cannot start the guard at all (for example `$CLAUDE_PROJECT_DIR` points at a folder without `scripts/`, as can happen in a worktree), the failure is turned into exit 2 and the edit is refused.
 - It follows symlinks, so a link inside the lane that points outside it is blocked.
 - It cannot see changes made through shell commands (`sed -i`, `echo > file`). The Gate catches those at the end, and command guards (a separate hook) will block the dangerous ones as they happen.
 - The agent cannot switch it off: `.claude/` is protected, and the variable is set by the runner, not the agent.
