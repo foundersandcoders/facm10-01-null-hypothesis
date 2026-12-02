@@ -1,0 +1,32 @@
+name: CI
+
+# Runs the factory's own tests on every pull request and on main.
+# Without branch protection this cannot block a merge, so reviewers:
+# check that this is green before you merge.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run the tests
+        run: node --test 'scripts/*.test.mjs'
