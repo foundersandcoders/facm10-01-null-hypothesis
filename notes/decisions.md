@@ -22,7 +22,7 @@ Each run keeps a short memory file, `runs/<name>/plan.md`. The agent rewrites it
 
 The runner alone holds the GitHub token and opens the draft pull request. The agent never sees the token.
 
-## 6. People merge, agents never do
+## 6. People merge, agents never do (replaced by decision 13)
 
 Commits carry the requesting teammate as author. Agents never merge. A teammate reviews and merges on GitHub.
 
@@ -49,6 +49,16 @@ We do without branch protection, CODEOWNERS enforcement and Actions secrets. Run
 ## 12. Hooks fail closed (2 Dec 2026)
 
 During a factory run, a hook that cannot run must block, not allow. Claude Code only blocks on exit code 2, so each hook command turns any failure into exit 2 when `FACTORY_SPEC` is set (PR #8).
+
+## 13. An agent may merge an approved pull request (2 Dec 2026, replaces decision 6)
+
+An agent may merge a pull request, but only when all of these hold:
+
+- a teammate (not an agent) has approved it on GitHub, and nobody has requested changes since,
+- CI is green,
+- it is not a draft, and it has no merge conflicts.
+
+Commits still carry the requesting teammate as author, and agents still never push to `main` directly or approve a pull request themselves. Because `main` has no branch protection (decision 9), these conditions are the only thing between an agent and `main`, so the command guards must allow `gh pr merge` only when they hold and keep blocking every other `gh` and `git push` command.
 
 # Open questions
 

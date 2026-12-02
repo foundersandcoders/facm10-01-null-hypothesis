@@ -20,7 +20,8 @@ The project (FACM10 "Null Hypothesis", project 1) is a **software factory**: an 
 
 Always, in every session:
 
-- Never approve a spec (`--approve`), push to `main`, or merge a pull request. People do that on GitHub.
+- Never approve a spec (`--approve`), approve a pull request, or push to `main`. People approve; work reaches `main` only through a merged pull request.
+- You may merge a pull request only when a teammate has approved it on GitHub with no changes requested since, CI is green, and it is not a draft and has no conflicts (`notes/decisions.md`, decision 13). If any of these is not true, do not merge: say what is missing.
 - `notes/` is written by people. Read `notes/decisions.md` for why things are the way they are, and change `notes/` only when the teammate you are working with asks you to.
 
 During a factory run (`FACTORY_SPEC` is set), also:
@@ -36,7 +37,7 @@ During a factory run (`FACTORY_SPEC` is set), also:
 3. **Gate**: stops work that touches files outside the spec's `allowed_paths` (`scripts/gate.mjs`).
 4. **Write tests**: a second agent QAs the running branch in a browser against the acceptance criteria.
 5. **Check**: runs the new and old tests, and runs each new test both before and after the change.
-6. **Draft PR**: the runner opens a draft pull request with a verdict for each criterion, authored as the teammate who asked for the work. A reviewer agent reviews it and suggests improvements. The coding agent in step 2 makes and commits the changes for re-review. A teammate then reviews and merges it on GitHub.
+6. **Draft PR**: the runner opens a draft pull request with a verdict for each criterion, authored as the teammate who asked for the work. A reviewer agent reviews it and suggests improvements. The coding agent in step 2 makes and commits the changes for re-review. A teammate then reviews and approves it on GitHub. Once it is approved and CI is green, the teammate or an agent merges it.
 
 A **Gate** stop ends the run and reports the reason to the person who started it. A **Check** failure sends work back to Build.
 
