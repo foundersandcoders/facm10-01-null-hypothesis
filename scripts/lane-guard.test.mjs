@@ -219,3 +219,48 @@ test('.claude/settings.json registers the guard for every edit tool', () => {
   for (const t of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']) assert.ok(tools.includes(t), `${t} is not covered`);
   assert.ok(existsSync(GUARD));
 });
+
+// ---------- the hook command fails closed ----------
+// Claude Code runs the registered command through a shell. Only exit 2 blocks,
+// so if node cannot even start the guard (wrong $CLAUDE_PROJECT_DIR, missing
+// script) the command itself must turn that into exit 2 during a factory run.
+
+const HOOK_COMMAND = JSON.parse(readFileSync(SETTINGS, 'utf8'))
+  .hooks.PreToolUse.flatMap((e) => e.hooks)
+  .find((h) => h.command.includes('scripts/lane-guard.mjs')).command;
+
+function runHookCommand(projectDir, tool, toolInput, env = {}) {
+  const payload = JSON.stringify({ hook_event_name: 'PreToolUse', cwd: projectDir, tool_name: tool, tool_input: toolInput });
+  const e = { ...process.env, CLAUDE_PROJECT_DIR: projectDir, FACTORY_SPEC: 'specs/change.md', ...env };
+  for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k];
+  const r = spawnSync('sh', ['-c', HOOK_COMMAND], { input: payload, env: e, encoding: 'utf8' });
+  return { code: r.status, err: r.stderr };
+}
+
+// A project with the guard and its rules copied in, as in a real checkout.
+function withInstalledProject(fn) {
+  return withProject(['src'], (d) => {
+    copyFileSync(GUARD, join(d, 'scripts/lane-guard.mjs'));
+    copyFileSync(resolve(here, 'lane.mjs'), join(d, 'scripts/lane.mjs'));
+    return fn(d);
+  });
+}
+
+test('hook command: allows an in-lane edit and blocks an out-of-lane edit', () =>
+  withInstalledProject((d) => {
+    allowed(runHookCommand(d, 'Write', { file_path: join(d, 'src/a.js') }));
+    blocked(runHookCommand(d, 'Write', { file_path: join(d, 'docs/a.md') }), /not allowed/);
+  }));
+
+test('hook command: blocks (exit 2) when the guard script is not at $CLAUDE_PROJECT_DIR', () =>
+  withProject(['src'], (d) => {
+    // d has no scripts/lane-guard.mjs: node exits 1, which on its own would let the edit through.
+    blocked(runHookCommand(d, 'Write', { file_path: join(d, 'src/a.js') }));
+    blocked(runHookCommand('/nonexistent-project-dir', 'Write', { file_path: '/nonexistent-project-dir/src/a.js' }));
+    blocked(runHookCommand(d, 'Write', { file_path: join(d, 'src/a.js') }, { CLAUDE_PROJECT_DIR: undefined }));
+  }));
+
+test('hook command: does nothing without FACTORY_SPEC, even if the script path is wrong', () => {
+  allowed(runHookCommand('/nonexistent-project-dir', 'Write', { file_path: '/tmp/x' }, { FACTORY_SPEC: undefined }));
+  allowed(runHookCommand('/nonexistent-project-dir', 'Write', { file_path: '/tmp/x' }, { FACTORY_SPEC: '' }));
+});
