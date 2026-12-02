@@ -8,6 +8,15 @@ A spec is the contract for one factory run. The runner starts a build from a spe
 2. Fill in the frontmatter and the numbered acceptance criteria (`AC1`, `AC2`, ...).
 3. Set `status: approved` and `approved_by` once the spec has been reviewed.
 
+## Run memory (plan.md)
+
+Context fills up on long runs. To keep it small, each run keeps a short memory file at `runs/<short-name>/plan.md`, made from `_plan-template.md`.
+
+- The agent writes the plan, what is done, and the decisions it has made, and updates the file after each finished step and before the run ends.
+- The file is rewritten and compressed, not appended to, so it is always shorter than the context it came from (aim for under about 100 lines).
+- A run can end at any point. The next run starts with a fresh context, reads only the spec and `plan.md`, and continues from "Next step".
+- `plan.md` is committed with the work, so nothing is lost if the workspace is cleaned up.
+
 ## Rules
 
 - `status` must be `approved` before a run starts.
