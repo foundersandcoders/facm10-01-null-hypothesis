@@ -4,7 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-The repo is at an early stage: it holds only `README.md` and `software-factory-architecture-diagram.png`. There is no source code, build, lint or test tooling yet. Add those commands here once they exist. Do not assume any of the components below are already implemented.
+The repo is at an early stage. It holds the spec format (`specs/`), the spec checker and the Gate (`scripts/`), and the architecture diagram. There is no build or lint tooling yet. Do not assume any of the other components below are already implemented.
+
+Commands (Node 22, no dependencies):
+
+- `node --test 'scripts/*.test.mjs'` runs the tests.
+- `node scripts/check-spec.mjs specs/<name>.md` checks a spec is complete (add `--approve --by "Name"` to approve it).
+- `node scripts/gate.mjs specs/<name>.md [--base origin/main] [--json]` is the Gate. Run it in the agent's branch. It exits 0 if every change is inside the lane, 1 on a stop (with the reason), 2 if it could not run. The path rules live in `scripts/lane.mjs` so the lane guard hook can reuse them.
 
 The project (FACM10 "Null Hypothesis", project 1) is a **software factory**: an automated pipeline on the team box that turns approved GitHub issues into draft pull requests. `software-factory-architecture-diagram.png` is the design source of truth. Check it before building any piece.
 
