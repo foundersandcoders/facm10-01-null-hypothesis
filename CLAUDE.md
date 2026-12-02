@@ -4,32 +4,45 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-The repo is at an early stage. It holds the spec format (`specs/`), the spec checker, the Gate and the lane guard hook (`scripts/`), and the architecture diagram. There is no build or lint tooling yet. Do not assume any of the other components below are already implemented.
+The repo is at an early stage. It holds the spec format (`specs/`), the spec checker, the Gate and the lane guard hook (`scripts/`), CI (`.github/workflows/ci.yml`), the team's notes (`notes/`) and the architecture diagram. There is no build or lint tooling yet. The runner (`factory run`), command guards, the stop hook and the review and test agents are **not built yet**. Do not assume any component below exists unless it is listed here.
 
 Commands (Node 22, no dependencies):
 
 - `node --test 'scripts/*.test.mjs'` runs the tests. CI (`.github/workflows/ci.yml`) runs the same command on every pull request and on `main`.
-- `node scripts/check-spec.mjs specs/<name>.md` checks a spec is complete (add `--approve --by "Name"` to approve it).
+- `node scripts/check-spec.mjs specs/<name>.md` checks a spec is complete. A person adds `--approve --by "Name"` to approve it. Agents never run `--approve`.
 - `node scripts/gate.mjs specs/<name>.md [--base origin/main] [--json]` is the Gate. Run it in the agent's branch. It exits 0 if every change is inside the lane, 1 on a stop (with the reason), 2 if it could not run. The path rules live in `scripts/lane.mjs` so the lane guard hook can reuse them.
 
-The project (FACM10 "Null Hypothesis", project 1) is a **software factory**: an automated pipeline on the team box that turns approved GitHub issues into draft pull requests. `software-factory-architecture-diagram.png` is the design source of truth. Check it before building any piece.
+The project (FACM10 "Null Hypothesis", project 1) is a **software factory**: an automated pipeline on the team box that turns an approved spec file into a draft pull request. The spreadsheet-to-app converter is its first pilot project, not the product.
 
-## Intended architecture (from the diagram)
+`software-factory-architecture-diagram.png` is the design source. Where it differs from `notes/decisions.md` (for example, the diagram starts from a form and a GitHub issue), the decisions win. Check both before building any piece.
 
-**Flow.** A learner or staff member requests a change through a form. Izaak writes the issue and approves it. The issue's numbered acceptance criteria are the contract. The factory runner then does every step and holds the only key to GitHub:
+## Rules for agents
 
-1. **Accept**: a script that can be run to initiate the loop.
-2. **Build**: a coding agent in a Ralph loop (see below).
-3. **Gate**: stops work that touches files outside the allowed folders.
+Always, in every session:
+
+- Never approve a spec (`--approve`), push to `main`, or merge a pull request. People do that on GitHub.
+- `notes/` is written by people. Read `notes/decisions.md` for why things are the way they are, and change `notes/` only when the teammate you are working with asks you to.
+
+During a factory run (`FACTORY_SPEC` is set), also:
+
+- Change only the spec's `allowed_paths` and `runs/<name>/`. Never edit `.git/`, `.claude/`, `specs/`, `scripts/`, `CLAUDE.md` or `notes/`; the lane guard and the Gate enforce this.
+
+## Intended architecture
+
+**Flow.** A person writes a spec from `specs/_template.md`, with numbered acceptance criteria (`AC1`, `AC2`, ...). A person reviews it and approves it with the spec checker. The criteria are the contract. A person then starts a run with `factory run specs/<name>.md`. The runner does every step and holds the only key to GitHub; the agent never sees the token:
+
+1. **Accept**: the runner checks that the spec is approved, sets `FACTORY_SPEC` for the hooks, and starts the loop.
+2. **Build**: a coding agent in a Ralph loop (see below), with a fresh context each round. Between rounds it remembers only `runs/<name>/plan.md`.
+3. **Gate**: stops work that touches files outside the spec's `allowed_paths` (`scripts/gate.mjs`).
 4. **Write tests**: a second agent QAs the running branch in a browser against the acceptance criteria.
 5. **Check**: runs the new and old tests, and runs each new test both before and after the change.
-6. **Draft PR**: the change with a verdict for each criterion. An agent reviews it and suggests improvements. The coding agent in step 2 makes and commits the changes for re-review. On approval the PR is merged.
+6. **Draft PR**: the runner opens a draft pull request with a verdict for each criterion, authored as the teammate who asked for the work. A reviewer agent reviews it and suggests improvements. The coding agent in step 2 makes and commits the changes for re-review. A teammate then reviews and merges it on GitHub.
 
-A **Gate** stop ends the job and reports the reason back on the issue. A **Check** failure sends work back to Build.
+A **Gate** stop ends the run and reports the reason to the person who started it. A **Check** failure sends work back to Build.
 
-**Inside Build.** The coding agent reads *guides* at the start of every run: Spec, Plan (a checklist), the Ralph loop prompt, this `CLAUDE.md`, repo rules and skills. *Sensors* are set by the factory, not the agent, and are implemented as Claude Code hooks:
+**Inside Build.** The coding agent reads *guides* at the start of every run: the spec, `runs/<name>/plan.md` (made from `specs/_plan-template.md`), the Ralph loop prompt, this `CLAUDE.md`, repo rules and skills. *Sensors* are set by the factory, not the agent, and are implemented as Claude Code hooks. During a run every hook fails closed: if it cannot run, the action is blocked.
 
-- `PreToolUse`: a **lane guard** blocks edits to the wrong files, and **command guards** block dangerous commands.
+- `PreToolUse`: a **lane guard** blocks edits to the wrong files (built: `scripts/lane-guard.mjs`), and **command guards** block dangerous commands such as `git push`, `gh` and `check-spec.mjs --approve` (not built yet).
 - `PostToolUse`: lint after each edit.
 - `Stop`: fast checks (types, lint and the related tests), architecture tests, and a check that nothing is left uncommitted. A failure goes straight back to the agent.
 - Loop end (when the plan is finished): code review, and an early run of the Gate's rules.

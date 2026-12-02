@@ -12,8 +12,8 @@ const posix = path.posix;
 
 // The agent must never change these, whatever the spec says. They hold the
 // hooks and settings, the spec itself (which holds allowed_paths), the
-// factory's scripts and the agent's own instructions.
-export const PROTECTED = ['.git', '.claude', 'specs', 'scripts', 'CLAUDE.md'];
+// factory's scripts, the agent's own instructions, and notes/ (written by people).
+export const PROTECTED = ['.git', '.claude', 'specs', 'scripts', 'CLAUDE.md', 'notes'];
 
 const GLOB_CHARS = /[*?[\]{}]/;
 

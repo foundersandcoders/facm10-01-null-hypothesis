@@ -33,7 +33,7 @@ Context fills up on long runs. To keep it small, each run keeps a short memory f
 
 - A folder (`src/app`) allows everything under it. A file (`docs/guide.md`) allows only that file. No wildcards.
 - The run's own folder, `runs/<short-name>/`, is always allowed, so the agent can keep `plan.md` and evidence there.
-- These are never allowed, even if listed: `.git/`, `.claude/`, `specs/`, `scripts/` and `CLAUDE.md`. The agent cannot change the spec, the hooks or the Gate. A spec that lists one of them is rejected.
+- These are never allowed, even if listed: `.git/`, `.claude/`, `specs/`, `scripts/`, `CLAUDE.md` and `notes/`. The agent cannot change the spec, the hooks, the Gate or the team's notes. A spec that lists one of them is rejected.
 - Symlinks and submodules are always a stop.
 - An empty `allowed_paths` allows nothing, and the Gate refuses to run.
 - The spec must already be in the base branch (`origin/main` by default), because any change to it counts as a change outside the lane.
